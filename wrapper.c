@@ -20,10 +20,23 @@ struct gengetopt_args_info args_info;
 #define CAP_SYS_ADMIN_IDX 21
 #define CAP_SYS_ADMIN_BIT (1ULL << CAP_SYS_ADMIN_IDX)
 
+static void cleanupMounts() {
+    if (umount("/data") != 0) {
+      perror("umount /data");
+    };
+    if (umount("/dev") != 0) {
+      perror("umount /dev");
+    }
+    if (umount("/proc") != 0) {
+      perror("umount /proc");
+    }
+}
+
 static void intHan(int signum) {
     if (child_proc != -1) {
         kill(child_proc, SIGKILL);
     }
+    cleanupMounts();
 }
 
 int has_cap_sys_admin() {
@@ -68,6 +81,8 @@ int main(int argc, char *argv[], char *envp[]) {
         perror("signal");
         return 1;
     }
+    char data_path[PATH_MAX];
+    char dev_path[PATH_MAX];
 
     char* main_executable = getenv("MAIN_EXECUTABLE");
     if (main_executable == NULL) {
@@ -81,7 +96,6 @@ int main(int argc, char *argv[], char *envp[]) {
       return 1;
     }
 
-    char data_path[PATH_MAX];
     snprintf(data_path, sizeof(data_path), "%s/data", rootfs_path);
     printf("data_path: %s\n", data_path);
     if (mount(args_info.base_dir_arg, data_path, NULL, MS_BIND, NULL) != 0) {
@@ -89,7 +103,6 @@ int main(int argc, char *argv[], char *envp[]) {
       return 1;
     }
 
-    char dev_path[PATH_MAX];
     snprintf(dev_path, sizeof(dev_path), "%s/dev", rootfs_path);
     printf("dev_path: %s\n", dev_path);
     char *host_dev = getenv("DEV_DIR");
@@ -140,9 +153,11 @@ int main(int argc, char *argv[], char *envp[]) {
 
     if (child_proc > 0) {
         wait(NULL);
+        cleanupMounts();
         return 0;
     }
 
+    // Child process logic
     printf("main_executable: %s\n", main_executable);
     printf("rootfs_path: %s\n", rootfs_path);
     printf("args_info.base_dir_arg: %s\n", args_info.base_dir_arg);
@@ -150,7 +165,6 @@ int main(int argc, char *argv[], char *envp[]) {
     getcwd(cwd, sizeof(cwd));
     printf("Current working dir: %s\n", cwd);
 
-    // Child process logic
     mkdir(args_info.base_dir_arg, 0777);
     mkdir(strcat(args_info.base_dir_arg, "/mpl_db"), 0777);
     execve(main_executable, argv, envp);
