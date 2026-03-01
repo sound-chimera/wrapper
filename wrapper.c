@@ -67,17 +67,29 @@ int main(int argc, char *argv[], char *envp[]) {
         return 1;
     }
 
-    if (chdir("./rootfs") != 0) {
-        perror("chdir");
-        return 1;
+    char* main_executable = getenv("MAIN_EXECUTABLE");
+    if (main_executable == NULL) {
+      perror("main_executable");
+      return 1;
     }
-    if (chroot("./") != 0) {
-        perror("chroot");
-        return 1;
+
+    char* rootfs_path = getenv("MAIN_ROOTFS");
+    if (rootfs_path == NULL) {
+      perror("rootfs_path");
+      return 1;
     }
-    mknod("/dev/urandom", S_IFCHR | 0666, makedev(0x1, 0x9));
-    chmod("/system/bin/linker64", 0755);
-    chmod("/system/bin/main", 0755);
+
+    // if (chdir(rootfs_path) != 0) {
+    //     perror("chdir");
+    //     return 1;
+    // }
+    // if (chroot("./") != 0) {
+    //     perror("chroot");
+    //     return 1;
+    // }
+    // mknod("/dev/urandom", S_IFCHR | 0666, makedev(0x1, 0x9));
+    // chmod("/system/bin/linker64", 0755);
+    // chmod("/system/bin/main", 0755);
 
     if (has_cap_sys_admin()) {
         if (unshare(CLONE_NEWPID)) {
@@ -97,10 +109,14 @@ int main(int argc, char *argv[], char *envp[]) {
         return 0;
     }
 
+    printf("main_executable: %s\n", main_executable);
+    printf("rootfs_path: %s\n", rootfs_path);
+    printf("args_info.base_dir_arg: %s\n", args_info.base_dir_arg);
+
     // Child process logic
     mkdir(args_info.base_dir_arg, 0777);
     mkdir(strcat(args_info.base_dir_arg, "/mpl_db"), 0777);
-    execve("/system/bin/main", argv, envp);
+    execve(main_executable, argv, envp);
     perror("execve");
     return 1;
 }
