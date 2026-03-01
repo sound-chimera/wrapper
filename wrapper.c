@@ -8,6 +8,8 @@
 #include <sys/sysmacros.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <sys/mount.h>
+#include <linux/limits.h>
 #include <unistd.h>
 #include <string.h>
 
@@ -79,15 +81,24 @@ int main(int argc, char *argv[], char *envp[]) {
       return 1;
     }
 
-    // if (chdir(rootfs_path) != 0) {
-    //     perror("chdir");
-    //     return 1;
-    // }
-    // if (chroot("./") != 0) {
-    //     perror("chroot");
-    //     return 1;
-    // }
-    // mknod("/dev/urandom", S_IFCHR | 0666, makedev(0x1, 0x9));
+    char data_path[PATH_MAX];
+    snprintf(data_path, sizeof(data_path), "%s/data", rootfs_path);
+    printf("data_path: %s\n", data_path);
+    if (mount(args_info.base_dir_arg, data_path, NULL, MS_BIND, NULL) != 0) {
+      perror("mount");
+      return 1;
+    }
+
+    if (chdir(rootfs_path) != 0) {
+        perror("chdir");
+        return 1;
+    }
+    if (chroot("./") != 0) {
+        perror("chroot");
+        return 1;
+    }
+    mknod("/dev/urandom", S_IFCHR | 0666, makedev(0x1, 0x9));
+
     // chmod("/system/bin/linker64", 0755);
     // chmod("/system/bin/main", 0755);
 
@@ -112,6 +123,9 @@ int main(int argc, char *argv[], char *envp[]) {
     printf("main_executable: %s\n", main_executable);
     printf("rootfs_path: %s\n", rootfs_path);
     printf("args_info.base_dir_arg: %s\n", args_info.base_dir_arg);
+    char cwd[PATH_MAX];
+    getcwd(cwd, sizeof(cwd));
+    printf("Current working dir: %s\n", cwd);
 
     // Child process logic
     mkdir(args_info.base_dir_arg, 0777);

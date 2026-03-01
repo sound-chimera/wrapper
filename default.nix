@@ -7,9 +7,10 @@
 let
   # Android NDK r23b (matches your project)
 
-  androidNdk = androidPkgs.androidsdk;
+  androidNdk = androidPkgs.ndk-bundle;
+  cmake = androidPkgs.cmake;
 
-  ndkRoot = "${androidNdk}/libexec/android-sdk/ndk/23.1.7779620";
+  ndkRoot = "${androidNdk}/libexec/android-sdk/ndk-bundle";
   toolchain = "${ndkRoot}/toolchains/llvm/prebuilt/linux-x86_64";
 
   rootfs = pkgs.stdenvNoCC.mkDerivation {
@@ -35,7 +36,12 @@ pkgs.stdenv.mkDerivation {
   nativeBuildInputs = [
     pkgs.cmake
     pkgs.makeWrapper
+    # clang
   ];
+
+  dontStrip = true;
+  dontAutoPatchelf = true;
+  dontPatchELF = true;
 
   # We are *cross-compiling Android binaries*, but running build tools on Linux
   dontUseCmakeBuildDir = true;
@@ -59,21 +65,28 @@ pkgs.stdenv.mkDerivation {
 
     # Build "wrapper" exactly like ExternalProject_Add
     cc -O3 -Wall \
-      -o wrapper \
+      -o wrapper-unwrapped \
       wrapper.c cmdline.c
   '';
 
   installPhase = ''
+    mkdir -p $out/rootfs/system/bin
     mkdir -p $out/bin
-    # Wrapper (Linux-hosted launcher)
-    cp wrapper $out/bin/
+    mkdir -p $out/rootfs/data
 
-    # patchelf --set-interpreter ${rootfs}/rootfs/system/bin/linker64 "$out/bin/main"
+    # install wrapper (HOST binary)
+    install -m555 wrapper-unwrapped $out/bin/wrapper-unwrapped
 
-    # Optional helper script
-    makeWrapper $out/bin/wrapper $out/bin/run-wrapper \
-      --set MAIN_EXECUTABLE "$out/bin/main" \
-      --set MAIN_ROOTFS ${rootfs}/rootfs
+    # install android binary
+    install -m555 $out/bin/main $out/rootfs/system/bin/main
+
+    # vendor rootfs
+    cp -r ${rootfs}/rootfs/system/lib64 $out/rootfs/system/
+    cp ${rootfs}/rootfs/system/bin/linker64 $out/rootfs/system/bin/
+
+    makeWrapper $out/bin/wrapper-unwrapped $out/bin/wrapper \
+      --set MAIN_EXECUTABLE "/system/bin/main" \
+      --set MAIN_ROOTFS "$out/rootfs"
   '';
 
   meta = {

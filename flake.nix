@@ -1,5 +1,5 @@
 {
-  description = "A very basic flake";
+  description = "A tool to decrypt Apple Music songs. An active subscription is still needed.";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
