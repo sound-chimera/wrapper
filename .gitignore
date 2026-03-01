@@ -91,3 +91,5 @@ wrapper
 rootfs/system/bin/linker64
 build/
 result
+data/
+dev/

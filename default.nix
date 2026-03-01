@@ -70,9 +70,11 @@ pkgs.stdenv.mkDerivation {
   '';
 
   installPhase = ''
-    mkdir -p $out/rootfs/system/bin
-    mkdir -p $out/bin
-    mkdir -p $out/rootfs/data
+    mkdir -p "$out/rootfs/system/bin"
+    mkdir -p "$out/bin"
+    mkdir -p "$out/rootfs/data"
+    mkdir -p "$out/rootfs/proc"
+    mkdir -p "$out/rootfs/dev/fd"
 
     # install wrapper (HOST binary)
     install -m555 wrapper-unwrapped $out/bin/wrapper-unwrapped

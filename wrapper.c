@@ -89,6 +89,20 @@ int main(int argc, char *argv[], char *envp[]) {
       return 1;
     }
 
+    char dev_path[PATH_MAX];
+    snprintf(dev_path, sizeof(dev_path), "%s/dev", rootfs_path);
+    printf("dev_path: %s\n", dev_path);
+    char *host_dev = getenv("DEV_DIR");
+    printf("host_dev: %s\n", host_dev);
+    if (host_dev == NULL) {
+      printf("DEV_DIR is null\n");
+      return 1;
+    }
+    if (mount(host_dev, dev_path, NULL, MS_BIND, NULL) != 0) {
+      perror("mount");
+      return 1;
+    }
+
     if (chdir(rootfs_path) != 0) {
         perror("chdir");
         return 1;
@@ -97,7 +111,16 @@ int main(int argc, char *argv[], char *envp[]) {
         perror("chroot");
         return 1;
     }
+    mount("proc", "/proc", "proc", 0, NULL);
     mknod("/dev/urandom", S_IFCHR | 0666, makedev(0x1, 0x9));
+    mknod("/dev/null",    S_IFCHR | 0666, makedev(1, 3));
+    mknod("/dev/zero",    S_IFCHR | 0666, makedev(1, 5));
+    mknod("/dev/random",  S_IFCHR | 0666, makedev(1, 8));
+    symlink("/proc/self/fd/0", "/dev/stdin");
+    symlink("/proc/self/fd/1", "/dev/stdout");
+    symlink("/proc/self/fd/2", "/dev/stderr");
+    symlink("/proc/self/fd", "/dev/fd");
+
 
     // chmod("/system/bin/linker64", 0755);
     // chmod("/system/bin/main", 0755);
