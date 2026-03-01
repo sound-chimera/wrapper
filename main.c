@@ -211,8 +211,8 @@ static void credentialHandler(struct shared_ptr *credReqHandler,
 
     if (need2FA) {
         if (args_info.code_from_file_flag) {
-            fprintf(stderr, "[!] Enter your 2FA code into rootfs/%s/2fa.txt\n", args_info.base_dir_arg);
-            fprintf(stderr, "[!] Example command: echo -n 114514 > rootfs/%s/2fa.txt\n", args_info.base_dir_arg);
+            fprintf(stderr, "[!] Enter your 2FA code into %s/2fa.txt\n", args_info.base_dir_arg);
+            fprintf(stderr, "[!] Example command: echo -n 114514 > %s/2fa.txt\n", args_info.base_dir_arg);
             fprintf(stderr, "[!] Waiting for input...\n");
             int count = 0;
             while (1)
@@ -221,7 +221,7 @@ static void credentialHandler(struct shared_ptr *credReqHandler,
                     fprintf(stderr, "[!] Failed to get 2FA Code in 60s. Exiting...\n");
                     exit(0);
                 }
-                char *path = strcat_b(args_info.base_dir_arg, "/2fa.txt");
+                char *path = "/data/2fa.txt";
                 if (file_exists(path)) {
                     FILE *fp = fopen(path, "r");
                     fscanf(fp, "%6s", amPassword + passLen);
@@ -308,7 +308,7 @@ static inline void init() {
 static inline struct shared_ptr init_ctx() {
     fprintf(stderr, "[+] initializing ctx...\n");
     union std_string strBuf =
-        new_std_string(strcat_b(args_info.base_dir_arg, "/mpl_db"));
+        new_std_string("/data/mpl_db");
 
     struct shared_ptr reqCtx;
     _ZNSt6__ndk110shared_ptrIN17storeservicescore14RequestContextEE11make_sharedIJRNS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEEEES3_DpOT_(
@@ -354,7 +354,7 @@ static inline struct shared_ptr init_ctx() {
     static uint8_t buf[88];
     _ZN17storeservicescore14RequestContext4initERKNSt6__ndk110shared_ptrINS_20RequestContextConfigEEE(
         &buf, reqCtx.obj, &reqCtxCfg);
-    strBuf = new_std_string(args_info.base_dir_arg);
+    strBuf = new_std_string("/data");
     _ZN17storeservicescore14RequestContext24setFairPlayDirectoryPathERKNSt6__ndk112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE(
         reqCtx.obj, &strBuf);
 
@@ -378,11 +378,11 @@ extern void *pbErrCallback;
 
 inline static uint8_t login(struct shared_ptr reqCtx) {
     fprintf(stderr, "[+] logging in...\n");
-    if (file_exists(strcat_b(args_info.base_dir_arg, "/STOREFRONT_ID"))) {
-        remove(strcat_b(args_info.base_dir_arg, "/STOREFRONT_ID"));
+    if (file_exists("/data/STOREFRONT_ID")) {
+        remove("/data/STOREFRONT_ID");
     }
-    if (file_exists(strcat_b(args_info.base_dir_arg, "/MUSIC_TOKEN"))) {
-        remove(strcat_b(args_info.base_dir_arg, "/MUSIC_TOKEN"));
+    if (file_exists("/data/MUSIC_TOKEN")) {
+        remove("/data/MUSIC_TOKEN");
     }
     struct shared_ptr flow;
     _ZNSt6__ndk110shared_ptrIN17storeservicescore16AuthenticateFlowEE11make_sharedIJRNS0_INS1_14RequestContextEEEEEES3_DpOT_(
@@ -879,7 +879,7 @@ char* get_account_storefront_id(struct shared_ptr reqCtx) {
 }
 
 void write_storefront_id(void) {
-    FILE *fp = fopen(strcat_b(args_info.base_dir_arg, "/STOREFRONT_ID"), "w");
+    FILE *fp = fopen("/data/STOREFRONT_ID", "w");
     printf("[+] StoreFront ID: %s\n", g_storefront_id);
     fprintf(fp, "%s", g_storefront_id);
     fclose(fp);
@@ -988,8 +988,8 @@ char* get_dev_token(struct shared_ptr reqCtx) {
 
 void write_music_token(void) {
     int token_file_available = 0;
-    if (file_exists(strcat_b(args_info.base_dir_arg, "/MUSIC_TOKEN"))) {
-        FILE *fp = fopen(strcat_b(args_info.base_dir_arg, "/MUSIC_TOKEN"), "r");
+    if (file_exists("/data/MUSIC_TOKEN")) {
+        FILE *fp = fopen("/data/MUSIC_TOKEN", "r");
         if (NULL != fp) {
             fseek (fp, 0, SEEK_END);
             long size = ftell(fp);
@@ -1001,12 +1001,12 @@ void write_music_token(void) {
     }
     if (token_file_available) {
         char token[256];
-        FILE *fp = fopen(strcat_b(args_info.base_dir_arg, "/MUSIC_TOKEN"), "r");
+        FILE *fp = fopen("/data/MUSIC_TOKEN", "r");
         fgets(token, sizeof(token), fp);
         printf("[+] Music-Token: %.14s...\n", token);
         return;
     }
-    FILE *fp = fopen(strcat_b(args_info.base_dir_arg, "/MUSIC_TOKEN"), "w");
+    FILE *fp = fopen("/data/MUSIC_TOKEN", "w");
     printf("[+] Music-Token: %.14s...\n", g_music_token);
     fprintf(fp, "%s", g_music_token);
     fclose(fp);

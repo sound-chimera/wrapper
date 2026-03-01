@@ -158,8 +158,7 @@ int main(int argc, char *argv[], char *envp[]) {
     getcwd(cwd, sizeof(cwd));
     printf("Current working dir: %s\n", cwd);
 
-    mkdir(args_info.base_dir_arg, 0777);
-    mkdir(strcat(args_info.base_dir_arg, "/mpl_db"), 0777);
+    mkdir("/data/mpl_db", 0777);
     execve("/system/bin/main", argv, envp);
     perror("execve");
     return 1;
