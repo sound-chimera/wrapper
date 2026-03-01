@@ -84,12 +84,6 @@ int main(int argc, char *argv[], char *envp[]) {
     char data_path[PATH_MAX];
     char dev_path[PATH_MAX];
 
-    char* main_executable = getenv("MAIN_EXECUTABLE");
-    if (main_executable == NULL) {
-      perror("main_executable");
-      return 1;
-    }
-
     char* rootfs_path = getenv("MAIN_ROOTFS");
     if (rootfs_path == NULL) {
       perror("rootfs_path");
@@ -158,7 +152,6 @@ int main(int argc, char *argv[], char *envp[]) {
     }
 
     // Child process logic
-    printf("main_executable: %s\n", main_executable);
     printf("rootfs_path: %s\n", rootfs_path);
     printf("args_info.base_dir_arg: %s\n", args_info.base_dir_arg);
     char cwd[PATH_MAX];
@@ -167,7 +160,7 @@ int main(int argc, char *argv[], char *envp[]) {
 
     mkdir(args_info.base_dir_arg, 0777);
     mkdir(strcat(args_info.base_dir_arg, "/mpl_db"), 0777);
-    execve(main_executable, argv, envp);
+    execve("/system/bin/main", argv, envp);
     perror("execve");
     return 1;
 }

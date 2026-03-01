@@ -87,7 +87,6 @@ pkgs.stdenv.mkDerivation {
     cp ${rootfs}/rootfs/system/bin/linker64 $out/rootfs/system/bin/
 
     makeWrapper $out/bin/wrapper-unwrapped $out/bin/wrapper \
-      --set MAIN_EXECUTABLE "/system/bin/main" \
       --set MAIN_ROOTFS "$out/rootfs"
   '';
 
